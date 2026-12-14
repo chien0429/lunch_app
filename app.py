@@ -1327,26 +1327,39 @@ def order_editor(group, link=None, order=None, *, admin=False):
     defaults = order["items"] if order else []
     count_key = prefix + "_count"
     count = st.session_state.setdefault(count_key, max(len(defaults), 1))
+    # 管理員刪除項目後保留其餘項目的固定編號，避免份數或備註移到別項。
+    rows_key = prefix + "_rows"
+    row_ids = st.session_state.setdefault(rows_key, list(range(count))) if admin else list(range(count))
     items = []
-    for index in range(count):
-        saved = defaults[index] if index < len(defaults) else {}
-        item_key = f"{prefix}_{index}"
+    for index, row_id in enumerate(row_ids):
+        saved = defaults[row_id] if row_id < len(defaults) else {}
+        item_key = f"{prefix}_{row_id}"
+        if admin:
+            st.markdown(f"**第 {index + 1} 項餐點**")
         left, right = st.columns([3, 1])
         dish = left.selectbox(
-            f"第 {index + 1} 項餐點", dishes,
+            "餐點" if admin else f"第 {index + 1} 項餐點", dishes,
             index=dishes.index(saved["dish"]) if saved else None,
             format_func=lambda value: f"{value}（NT$ {menu[value]}）", key=item_key + "_dish",
         )
-        qty = right.number_input(f"第 {index + 1} 項份數", min_value=1, max_value=99,
+        qty = right.number_input("份數" if admin else f"第 {index + 1} 項份數", min_value=1, max_value=99,
                                  value=saved.get("qty", 1), key=item_key + "_qty")
-        note = st.text_input(f"第 {index + 1} 項備註", value=saved.get("notes", ""),
+        note = st.text_input("備註" if admin else f"第 {index + 1} 項備註", value=saved.get("notes", ""),
                              max_chars=150, key=item_key + "_note")
+        if admin and st.button("🗑 刪除此項餐點", key=item_key + "_remove"):
+            st.session_state[rows_key] = [value for value in row_ids if value != row_id]
+            st.rerun()
         if dish:
             items.append({"dish": dish, "qty": qty, "notes": note.strip()})
-    if count < 20 and st.button("＋ 新增一項餐點", key=prefix + "_add"):
+    if len(row_ids) < 20 and st.button("＋ 新增一項餐點", key=prefix + "_add"):
+        if admin:
+            st.session_state[rows_key] = [*row_ids, count]
         st.session_state[count_key] += 1
         st.rerun()
-    st.caption("同款餐點有不同口味時，可以加一項再選一次。清空餐點選擇可移除該項。")
+    if admin:
+        st.caption("可刪除點錯的餐點，或新增同款餐點填寫不同口味。按「儲存修改」才會更新訂單，訂單至少需保留一項餐點。")
+    else:
+        st.caption("同款餐點有不同口味時，可以加一項再選一次。清空餐點選擇可移除該項。")
     total = sum(menu[line["dish"]] * line["qty"] for line in items)
     st.write(f"**餐點小計 NT$ {total:,}**")
     if st.button("儲存修改" if order else "送出訂單", type="primary", key=prefix + "_save"):
