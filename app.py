@@ -118,7 +118,7 @@ MEMBERS = [
     "張瀚允", "陳柏豪", "曾柏豪", "周秀苓", "許皓翔", "胡煥然",
     "陳永河", "秦昇瑜", "張駿謙", "王慧珍", "黃浚宏", "怡君", "fish",
     "劉紹翔", "洪成祥", "柯柏村",
-    "陳躍中", "楊乃穎",
+    "陳躍中", "楊乃穎", "程懷緻",
     # --- BIM 團隊同仁 ---
     "林詩珊", "謝淳淇", "歐柏鋒", "林慧語", "吳詩田",
     # --- 彈性輸入 ---
@@ -1307,6 +1307,43 @@ def update_order_as_admin(group, order, items):
         raise StorageError("資料庫未確認修改成功，請重新整理並核對訂單。")
 
 
+def delete_order_as_admin(group, order):
+    if not st.session_state.get("lunch_admin"):
+        raise StorageError("請先登入揪團管理。")
+    order_id = str(uuid.UUID(order["id"]))
+    group_id = str(uuid.UUID(group["id"]))
+    revision = int(order["revision"])
+    deleted = database_request(
+        "DELETE",
+        f"lunch_group_orders?id=eq.{order_id}&group_id=eq.{group_id}&revision=eq.{revision}&select=id",
+        prefer="return=representation",
+    )
+    if deleted == []:
+        raise StorageError("這筆訂單已被修改或刪除，請重新整理確認後再操作。")
+    if deleted != [{"id": order_id}]:
+        raise StorageError("資料庫未確認刪除成功，請重新整理並核對訂單。")
+
+
+def render_admin_order_delete(group, order):
+    if not st.session_state.get("lunch_admin"):
+        return
+    prefix = f'admin_delete_{group["id"]}_{order["id"]}_{order["revision"]}'
+    qty = sum(line["qty"] for line in order["items"])
+    total = sum(line["qty"] * line["unit_price"] for line in order["items"])
+    st.markdown("**刪除整筆訂單**")
+    st.write(f'所選訂單：{order["name"]}｜{qty} 份｜NT$ {total:,}')
+    st.caption("確認刪除後，這筆訂單的全部餐點會立即從名冊與統計移除，無法復原。")
+    confirmed = st.checkbox(f'確認刪除「{order["name"]}」這整筆訂單', key=prefix + "_confirm")
+    if st.button("🗑 刪除整筆訂單", key=prefix + "_delete", disabled=not confirmed):
+        try:
+            delete_order_as_admin(group, order)
+        except StorageError as error:
+            st.error(str(error))
+        else:
+            st.session_state["admin_order_deleted"] = {"group_id": group["id"], "name": order["name"]}
+            st.rerun()
+
+
 def order_editor(group, link=None, order=None, *, admin=False):
     if admin:
         order_id = order["id"]
@@ -1357,7 +1394,7 @@ def order_editor(group, link=None, order=None, *, admin=False):
         st.session_state[count_key] += 1
         st.rerun()
     if admin:
-        st.caption("可刪除點錯的餐點，或新增同款餐點填寫不同口味。按「儲存修改」才會更新訂單，訂單至少需保留一項餐點。")
+        st.caption("可刪除點錯的餐點，或新增同款餐點填寫不同口味。按「儲存修改」才會更新訂單，至少需保留一項餐點；要全部取消，請使用「刪除整筆訂單」。")
     else:
         st.caption("同款餐點有不同口味時，可以加一項再選一次。清空餐點選擇可移除該項。")
     total = sum(menu[line["dish"]] * line["qty"] for line in items)
@@ -1436,6 +1473,12 @@ def render_group_results(group, admin):
         f'lunch_group_orders?select={fields}&group_id=eq.{group["id"]}&order=created_at.asc,id.asc'
     )
     orders = group_orders(group, rows)
+    if admin:
+        deleted = st.session_state.get("admin_order_deleted")
+        if deleted and deleted["group_id"] == group["id"]:
+            st.session_state.pop("admin_order_deleted")
+            st.session_state.pop("admin_order_picker_" + group["id"], None)
+            st.success(f'已刪除「{deleted["name"]}」的整筆訂單，份數與應收金額已更新。')
     if orders.empty:
         st.info("這團目前沒有訂單。")
         return
@@ -1464,6 +1507,7 @@ def render_group_results(group, admin):
                     order_editor(group_with_menu, order=by_id[selected], admin=True)
                 else:
                     st.warning("無法讀取本團菜單，請重新整理後再試。")
+                render_admin_order_delete(group, by_id[selected])
     render_order_totals(orders)
     st.download_button("下載本團訂單 CSV", orders.to_csv(index=False).encode("utf-8-sig"),
                        file_name=f'午餐訂單_{cutoff(group):%Y%m%d_%H%M}.csv', mime="text/csv")
