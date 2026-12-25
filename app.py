@@ -14,6 +14,43 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 
 st.set_page_config(page_title="今日午餐點餐系統", page_icon="🍱", layout="centered")
+
+# 旅遊結束後改成 False 即恢復原本的訂餐與管理畫面。
+VACATION_MODE = True
+if VACATION_MODE:
+    st.markdown("""
+<style>
+.trip-wrap {display:grid;place-items:center;min-height:68vh}
+.trip-card {box-sizing:border-box;width:min(100%,540px);overflow:hidden;text-align:center;
+background:#fffdf8;color:#143a52;border:1px solid #cee2e3;border-radius:26px;
+box-shadow:0 18px 48px #104c6521;padding-bottom:38px}
+.trip-sky {position:relative;height:142px;overflow:hidden;
+background:radial-gradient(circle at 74% 58%,#ffcf66 0 32px,transparent 33px),linear-gradient(#a5e3f7,#fff2cf)}
+.trip-sky:before,.trip-sky:after {content:"";position:absolute;bottom:-54px;left:-10%;
+width:92%;height:93px;border-radius:50%;background:#55c8c5;transform:rotate(5deg)}
+.trip-sky:after {background:#11899e;left:30%;bottom:-60px;transform:rotate(-6deg)}
+.trip-plane {position:absolute;top:28px;left:35%;font:52px/1 sans-serif;color:#124966;animation:cruise 4s ease-in-out infinite alternate}
+.trip-label {margin:26px 0 12px;color:#087780;font-weight:700;letter-spacing:.18em;font-size:15px}
+.trip-title {font-weight:900;font-size:clamp(24px,6.8vw,38px);line-height:1.5}
+.trip-info {font-size:18px;margin:6px 0 25px}
+.trip-wish {border-top:2px dashed #c5dad9;margin:0 7%;padding-top:26px;color:#dc1426;
+font-size:clamp(21px,6.2vw,36px);font-weight:900;white-space:nowrap}
+.trip-wish span {display:inline-block;animation:cheer 2.5s ease-in-out infinite}
+@keyframes cruise {from{transform:translate(-12px,8px) rotate(-15deg)}to{transform:translate(20px,-5px) rotate(-15deg)}}
+@keyframes cheer {0%,32%,100%{transform:translateY(0)}15%{transform:translateY(-8px) scale(1.09);text-shadow:0 4px 14px #ff526980}}
+@media (prefers-reduced-motion:reduce){.trip-plane,.trip-wish span{animation:none}}
+</style>
+<div class="trip-wrap"><div class="trip-card">
+<div class="trip-sky" aria-hidden="true"><span class="trip-plane">✈︎</span></div>
+<div class="trip-label">午餐訂餐公告</div>
+<div class="trip-title" role="heading" aria-level="1">我出國旅遊啦！</div>
+<div class="trip-info">旅遊期間暫停訂餐服務</div>
+<div class="trip-wish">""" + "".join(
+        f'<span style="animation-delay:{i * 100}ms">{char}</span>'
+        for i, char in enumerate("祝大家工作開心！")
+    ) + "</div></div></div>", unsafe_allow_html=True)
+    st.stop()
+
 st.title("🍱 今日午餐點餐小幫手")
 st.caption(f"點餐日期：{datetime.now(ZoneInfo('Asia/Taipei')):%Y-%m-%d}")
 
@@ -381,27 +418,6 @@ RESTAURANT_MENUS = {
         "加料: 桂花釀": 10, "加料: 黑糖波霸/珍珠/QQ": 15, "加料: 愛玉凍/仙草凍/布丁/多多": 15,
         "加料: 冰淇淋/黑糖Q凍/桂花凍/青梅凍": 20, "加料: 牛奶/蜂蜜": 25,
     },
-    "龍饌食堂": {
-        "土雞肉飯便當": 110, "土雞腿肉飯便當": 150, "客家焢肉飯便當": 110, "冰糖豬腳飯便當": 140,
-        "古早味炸排骨飯便當": 110, "酥炸紅糟肉飯便當": 120, "炸大雞腿飯便當": 125,
-        "黑胡椒無骨雞腿飯便當": 140, "塔香無骨雞腿飯便當": 140, "辣子無骨雞腿飯便當": 140,
-        "照燒無骨雞腿飯便當": 140, "佃煮秋刀魚飯便當": 110, "蒜泥白肉飯便當": 110,
-        "雙主菜便當(任選2種備註)": 185, "雞滷飯(外帶)": 70, "滷肉飯(外帶)": 50,
-        "肥腸滷肉飯(外帶)": 85, "蝦仁滷肉飯(外帶)": 100, "土雞碎肉飯(外帶)": 65,
-        "土雞碎肉飯(外帶加肉)": 85, "白飯(外帶)": 20, "香腸蛋炒飯": 100, "排骨蛋炒飯": 110,
-        "蝦仁蛋炒飯": 130, "香腸蝦仁蛋炒飯": 160, "手工水餃(高麗菜10顆)": 70,
-        "手工水餃(韭菜10顆)": 70, "古早味排骨(單點)": 80, "紅糟肉(單點)": 90,
-        "炸大雞腿(單點)": 90, "炸餛飩(單點)": 50, "炸雞翅": 35, "炸豆腐": 40,
-        "鹹水雞翅": 35, "土雞肉切盤(大)": 170, "土雞肉切盤(小)": 120, "焢肉(單點)": 80,
-        "豬腳(單點)": 110, "荷包蛋": 15, "滷蛋": 15, "蔥蛋": 40, "炒青菜": 60,
-        "紅油炒手": 50, "蝦仁煎蛋": 100, "滷肥腸(單點)": 100, "白切豬腸": 60,
-        "豆干(3個)": 20, "油豆腐(2個)": 20, "豬耳絲": 50, "佃煮秋刀魚(單點)": 80,
-        "蒜泥白肉(單點)": 80, "蘿蔔湯": 25, "紫菜蛋花湯": 25, "竹筍排骨湯": 45,
-        "鮮肉丸湯": 50, "魚丸湯": 40, "下水湯": 40, "餛飩湯": 45, "綜合丸湯": 60,
-        "豬腸湯": 60, "蛤蜊湯": 60, "酸辣湯": 40, "酸辣湯餃": 80, "冬粉湯": 45,
-        "下水冬粉": 60, "餛飩冬粉": 65, "鮮肉丸子冬粉": 70, "豬腸冬粉": 80,
-        "蛤蜊冬粉": 80, "古早味紅茶": 25, "甘泉冬瓜露": 25,
-    },
     "甲一飯包": {
         "香腸飯": 95, "原味咔啦雞飯": 95, "辣味咔啦雞飯": 95, "招牌飯": 100,
         "滷棒腿飯": 100, "薄鹽鯖魚飯": 100, "叉燒飯": 105, "養生飯": 105,
@@ -609,85 +625,6 @@ RESTAURANT_MENUS = {
         "苦瓜封": 45,
         "蒜泥白肉": 50,
         "滷大腸": 60,
-    },
-    "M.D咖啡": {
-        # 豪華版餐盒
-        "雙拼特餐": 160,
-        "鯖魚特餐": 200,
-        "炸豬排特餐": 200,
-        "椒麻雞特餐": 200,
-        "櫻桃鴨特餐": 200,
-        "蔥油雞特餐": 200,
-        # 麵食／小火鍋
-        "鍋燒意麵": 75, "鍋燒烏龍麵": 75, "鍋燒冬粉": 75,
-        "泡菜意麵": 85, "泡菜烏龍麵": 85, "泡菜冬粉": 85,
-        "奶酪意麵": 85, "奶酪烏龍麵": 85, "奶酪冬粉": 85,
-        "月見麻油麵線": 80,
-        "風味小火鍋": 160,
-        "奶酪小火鍋": 190,
-        "泡菜小火鍋": 190,
-        "麻油雞小火鍋": 190,
-        # 焗烤系列
-        "奶油培根焗烤飯": 150, "奶油培根焗烤麵": 150,
-        "奶油雞肉焗烤飯": 160, "奶油雞肉焗烤麵": 160,
-        "奶油海鮮焗烤飯": 170, "奶油海鮮焗烤麵": 170,
-        "蕃茄海鮮焗烤飯": 170, "蕃茄海鮮焗烤麵": 170,
-        "蕃茄野菇雞肉焗烤飯": 170, "蕃茄野菇雞肉焗烤麵": 170,
-        "咖哩雞肉焗烤飯": 170, "咖哩雞肉焗烤麵": 170,
-        "南瓜素食野菇焗烤飯": 170, "南瓜素食野菇焗烤麵": 170,
-        "南瓜野菇雞肉焗烤飯": 180, "南瓜野菇雞肉焗烤麵": 180,
-        # 義大利麵
-        "奶油培根義大利麵": 110,
-        "奶油雞肉義大利麵": 110,
-        "奶油蛤蜊義大利麵": 120,
-        "奶油海鮮義大利麵": 130,
-        "蕃茄海鮮義大利麵": 130,
-        "蕃茄野菇雞肉義大利麵": 130,
-        "南瓜素食野菇義大利麵": 130,
-        "南瓜野菇雞肉義大利麵": 140,
-        # 丼飯／蓋飯
-        "蜜汁雞腿飯": 95,
-        "和風丼飯（豬肉）": 95, "和風丼飯（雞肉）": 95, "和風丼飯（牛肉）": 105,
-        "火山熔岩咖哩（豬肉）": 110, "火山熔岩咖哩（雞肉）": 110, "火山熔岩咖哩（牛肉）": 120,
-        "泡菜丼飯（豬肉）": 115, "泡菜丼飯（雞肉）": 115, "泡菜丼飯（牛肉）": 125,
-        "蔥油雞蓋飯": 120,
-        "炸豬排丼飯": 130,
-        "咖哩炸豬": 140,
-        "咖哩炸雞": 140,
-        "火山爆發": 140,
-        # 輕食
-        "雞塊": 65, "薯條": 65, "雞米花": 65,
-        # 義式咖啡
-        "美式淡咖啡": 50,
-        "招牌咖啡（奶精）": 55,
-        "卡布奇諾": 60,
-        "摩卡咖啡": 60,
-        "拿鐵咖啡": 60,
-        "加味咖啡（香草）": 65, "加味咖啡（焦糖）": 65, "加味咖啡（榛果）": 65,
-        "焦糖瑪奇朵": 70,
-        "維也納咖啡": 60,
-        # 奶茶飲品
-        "伯爵奶茶": 35,
-        "奶香綠茶": 35,
-        "阿華田": 50,
-        "紅茶拿鐵": 50,
-        "綠茶拿鐵": 50,
-        "加味鮮奶茶（香草）": 55, "加味鮮奶茶（焦糖）": 55, "加味鮮奶茶（榛果）": 55,
-        "桂圓奶茶（熱）": 55,
-        "桂圓紅棗茶（熱）": 55,
-        "港式鴛鴦奶茶": 60,
-        # 茶類／冰沙
-        "伯爵紅茶": 30, "茉香綠茶": 30,
-        "柚香紅茶": 45, "柚香綠茶": 45, "百香綠茶": 45,
-        "彩虹冰沙": 55,
-        "韓式柚子茶": 60,
-        # 奶蓋系列
-        "奶蓋紅茶": 50, "奶蓋綠茶": 50, "奶蓋奶茶": 55,
-        # 特調飲品
-        "藍色珊瑚海": 55, "粉紅佳人": 55, "綠精靈": 55,
-        # 蛋糕系列（單片蛋糕同餐點單的蛋糕）
-        "單片蛋糕": 50,
-        "綜合蛋糕 8 吋（14 切，7 種口味）": 500,
     },
 }
 
@@ -1237,13 +1174,6 @@ def render_shop_notes(shop):
     if shop == "痴飯吧":
         st.caption("會議便當 $200～$300，請先向店家確認菜色與價格。")
         st.caption("3 公里內滿 10 個免費外送。大量訂購請提前來電或私訊預訂。訂購電話 0913-026-253。")
-
-    if shop == "M.D咖啡":
-        st.caption("訂購電話 06-5833452｜臺南市善化區大成路 230 號")
-        st.caption(
-            "飲品請依菜單可選項目，在該品項的備註填寫冷熱、糖度與冰量，例如「冰、半糖、少冰」。"
-            "糖度可選正常、少糖、半糖、微糖、去糖，冰量可選正常、少冰、半冰、微冰、去冰。"
-        )
 
 
 TAIPEI = ZoneInfo("Asia/Taipei")
