@@ -24,7 +24,7 @@ if VACATION_MODE:
 .trip-card {box-sizing:border-box;width:min(100%,540px);overflow:hidden;text-align:center;
 background:#fffdf8;color:#143a52;border:1px solid #cee2e3;border-radius:26px;
 box-shadow:0 18px 48px #104c6521;padding-bottom:38px}
-.trip-sky {position:relative;height:142px;overflow:hidden;
+.trip-sky {position:relative;height:118px;overflow:hidden;
 background:radial-gradient(circle at 74% 58%,#ffcf66 0 32px,transparent 33px),linear-gradient(#a5e3f7,#fff2cf)}
 .trip-sky:before,.trip-sky:after {content:"";position:absolute;bottom:-54px;left:-10%;
 width:92%;height:93px;border-radius:50%;background:#55c8c5;transform:rotate(5deg)}
@@ -33,11 +33,15 @@ width:92%;height:93px;border-radius:50%;background:#55c8c5;transform:rotate(5deg
 .trip-label {margin:26px 0 12px;color:#087780;font-weight:700;letter-spacing:.18em;font-size:15px}
 .trip-title {font-weight:900;font-size:clamp(24px,6.8vw,38px);line-height:1.5}
 .trip-info {font-size:18px;margin:6px 0 25px}
-.trip-wish {border-top:2px dashed #c5dad9;margin:0 7%;padding-top:26px;color:#dc1426;
+.trip-message {border-top:2px dashed #c5dad9;margin:0 5%;padding:18px 0;
+font-size:clamp(15px,4.1vw,20px);line-height:1.9;text-wrap:balance}
+.trip-message strong {color:#dc1426;font-size:1.25em;font-weight:900}
+.trip-personal {margin:12px 4% 0;font-size:clamp(16px,4.6vw,21px);line-height:1.95}
+.trip-wish {color:#087780;
 font-size:clamp(21px,6.2vw,36px);font-weight:900;white-space:nowrap}
 .trip-wish span {display:inline-block;animation:cheer 2.5s ease-in-out infinite}
 @keyframes cruise {from{transform:translate(-12px,8px) rotate(-15deg)}to{transform:translate(20px,-5px) rotate(-15deg)}}
-@keyframes cheer {0%,32%,100%{transform:translateY(0)}15%{transform:translateY(-8px) scale(1.09);text-shadow:0 4px 14px #ff526980}}
+@keyframes cheer {0%,32%,100%{transform:translateY(0)}15%{transform:translateY(-8px) scale(1.09);text-shadow:0 4px 14px #36bdb780}}
 @media (prefers-reduced-motion:reduce){.trip-plane,.trip-wish span{animation:none}}
 </style>
 <div class="trip-wrap"><div class="trip-card">
@@ -45,10 +49,16 @@ font-size:clamp(21px,6.2vw,36px);font-weight:900;white-space:nowrap}
 <div class="trip-label">午餐訂餐公告</div>
 <div class="trip-title" role="heading" aria-level="1">我出國旅遊啦！</div>
 <div class="trip-info">旅遊期間暫停訂餐服務</div>
+<div class="trip-message">我真的<strong>很難過</strong>，不能跟大家一起工作，<br>恨不得留下來為帆宣發光發熱！</div>
 <div class="trip-wish">""" + "".join(
         f'<span style="animation-delay:{i * 100}ms">{char}</span>'
         for i, char in enumerate("祝大家工作開心！")
-    ) + "</div></div></div>", unsafe_allow_html=True)
+    ) + """</div>
+<div class="trip-personal">
+<div>祝 JC 天天有圖畫</div>
+<div>祝臨恩去筏基當三地鼠</div>
+<div>祝寶容準時下班</div>
+</div></div></div>""", unsafe_allow_html=True)
     st.stop()
 
 st.title("🍱 今日午餐點餐小幫手")
